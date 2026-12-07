@@ -10,3 +10,7 @@ dist/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
