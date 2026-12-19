@@ -38,6 +38,28 @@ fn ok_response(id: Value, result: Value) -> Value {
     })
 }
 
+/// Revisions this server can answer in. On `initialize` the client's requested version is
+/// echoed when listed, else [`PROTOCOL_VERSION`] (MCP version negotiation, as in devcraft).
+/// Claude Code rejected a fixed 2026-07-28 reply ("protocol version is not supported"), BUG-098.
+const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &[
+    PROTOCOL_VERSION,
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05",
+];
+
+fn negotiate_protocol(params: Option<&serde_json::Value>) -> &'static str {
+    let asked = params
+        .and_then(|p| p.get("protocolVersion"))
+        .and_then(serde_json::Value::as_str);
+    SUPPORTED_PROTOCOL_VERSIONS
+        .iter()
+        .copied()
+        .find(|v| Some(*v) == asked)
+        .unwrap_or(PROTOCOL_VERSION)
+}
+
 pub fn handle_line<H: ToolHost>(host: &mut H, line: &str) -> Option<Value> {
     let trimmed = line.trim_start_matches('\u{feff}').trim();
     if trimmed.is_empty() {
@@ -68,7 +90,7 @@ pub fn handle_line<H: ToolHost>(host: &mut H, line: &str) -> Option<Value> {
         "initialize" => ok_response(
             id,
             json!({
-                "protocolVersion": PROTOCOL_VERSION,
+                "protocolVersion": negotiate_protocol(req.get("params")),
                 "capabilities": {
                     "tools": { "listChanged": false },
                     "resources": { "listChanged": false }
@@ -134,4 +156,18 @@ pub fn run_mcp_stdio<H: ToolHost>(host: &mut H) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod bug098_negotiate_tests {
+    use super::*;
+
+    #[test]
+    fn initialize_echoes_a_supported_client_version() {
+        let p = |v: &str| serde_json::json!({ "protocolVersion": v });
+        assert_eq!(negotiate_protocol(Some(&p("2024-11-05"))), "2024-11-05");
+        assert_eq!(negotiate_protocol(Some(&p("2025-06-18"))), "2025-06-18");
+        assert_eq!(negotiate_protocol(Some(&p("1999-01-01"))), PROTOCOL_VERSION);
+        assert_eq!(negotiate_protocol(None), PROTOCOL_VERSION);
+    }
 }
