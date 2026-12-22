@@ -30,7 +30,7 @@ lake build
 1. Open `proofcraft-app` -> **Settings** (`Ctrl+,`) -> **2. Harness & Budget Caps**.
 2. Set **Lake Project Dir** to `D:\Dev\repos\mathlib-lab`.
 
-Whenever **Lake Project Dir** points to a folder containing `lakefile.toml` or `lakefile.lean`, `proofcraft` automatically runs checks via `lake env lean --stdin` inside that directory (while still enforcing the `sorry` / `admit` guard).
+Whenever **Lake Project Dir** points to a folder containing `lakefile.toml` or `lakefile.lean`, `proofcraft` automatically runs checks via `lake env lean --stdin` inside that directory (with the same acceptance audit). The project's own `lean-toolchain` is used and must already be installed; `proofcraft` never downloads a toolchain by itself.
 
 ---
 
@@ -51,7 +51,7 @@ theorem cauchy_schwarz_2d (a1 a2 b1 b2 : ℝ) :
 In **Manuscript -> Export Lake Project** (or via CLI `export-lake` / MCP `proof_export_lake`), `proofcraft` writes:
 - `lakefile.toml`
 - `lean-toolchain`
-- `VerifiedLemmas.lean` (every `LEAN 4 VERIFIED` lemma from the Ledger)
+- `VerifiedLemmas.lean` (every `LEAN-CHECKED LEMMA` from the Ledger)
 - `Main.lean`
 
 You can then run `lake build` directly inside the exported folder.

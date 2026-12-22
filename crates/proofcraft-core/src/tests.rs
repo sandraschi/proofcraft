@@ -18,7 +18,7 @@ fn embedded_seed_loads_both_demo_problems() {
     let problems = store.list_problems().expect("list");
     assert_eq!(problems.len(), 2);
     assert_eq!(problems[0].id, "prob-anytime-experts");
-    assert_eq!(problems[0].status, ProblemStatus::Verified);
+    assert_eq!(problems[0].status, ProblemStatus::LlmReviewed);
 }
 
 #[test]
@@ -452,7 +452,7 @@ fn problem_status_and_verdict_lossy_parsers() {
 
     assert_eq!(
         ProblemStatus::from_str_lossy("Verified"),
-        ProblemStatus::Verified
+        ProblemStatus::LlmReviewed
     );
     assert_eq!(
         ProblemStatus::from_str_lossy("BudgetExhausted"),

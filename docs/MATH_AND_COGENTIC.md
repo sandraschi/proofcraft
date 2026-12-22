@@ -3,8 +3,8 @@
 ## 1. What Math Level Do You Need?
 
 - **Playing around & understanding the workflow (High school / 1st-year undergrad):** If you know basic algebra, inequalities ($2ab \le a^2 + b^2$), proof by induction, and what a **lemma** vs. a **counterexample** is, the Kanban board, adversarial verifiers, Verified Ledger, and Lean 4 `PASS`/`FAIL` checks all make immediate sense.
-- **Running your own problems (Undergrad discrete math / CS):** Combinatorics, graph properties, algorithm invariants, recurrence bounds, and elementary number theory are the sweet spot. With **Lean 4** enabled, `lean --stdin` + the `sorry`/`admit` guard mechanically checks every step.
-- **Auditing the two pre-loaded `PAPER DEMO` problems (Grad-level TCS / optimization):** Those two examples come from STOC/FOCS online learning theory. You do not need that background to run `proofcraft` on your own problems, but for *unformalized* natural-language prose (without `LEAN 4 VERIFIED`), only trust proofs in domains where you can check the steps yourself.
+- **Running your own problems (Undergrad discrete math / CS):** Combinatorics, graph properties, algorithm invariants, recurrence bounds, and elementary number theory are the sweet spot. With **Lean 4** enabled, Lean plus the acceptance audit mechanically checks every formalized step.
+- **Auditing the two pre-loaded `PAPER DEMO` problems (Grad-level TCS / optimization):** Those two examples come from STOC/FOCS online learning theory. You do not need that background to run `proofcraft` on your own problems, but for *unformalized* natural-language prose (not marked `LEAN-CHECKED`), only trust proofs in domains where you can check the steps yourself.
 
 ---
 

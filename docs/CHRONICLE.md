@@ -20,9 +20,8 @@ Why "Lean-checked" is not the end of the story: Lean's kernel guarantees that
 the proof proves the statement *as written*. Two questions remain for a human.
 Does the written statement mean what the headline says? And did the proof use
 only the standard foundations (no extra axioms, no environment tricks)?
-leanforge-mcp's acceptance audit answers the second question mechanically for
-every proof it makes; bringing that audit to proofcraft is planned (see
-ROADMAP.md). The first question always needs a person.
+The acceptance audit in leanforge-mcp and proofcraft answers the second
+question mechanically for every Lean file it checks. The first question always needs a person.
 
 ## Timeline
 

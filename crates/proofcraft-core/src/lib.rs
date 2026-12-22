@@ -1,3 +1,4 @@
+pub mod audit;
 pub mod harness;
 pub mod help;
 pub mod importer;
@@ -7,6 +8,8 @@ pub mod llm;
 pub mod model;
 pub mod store;
 
+#[cfg(test)]
+mod checker_tests;
 #[cfg(test)]
 mod tests;
 
@@ -75,6 +78,8 @@ pub enum Command {
     },
     CheckLean {
         code: String,
+        #[serde(default)]
+        statement: Option<String>,
     },
     LeanStatus,
     FormalizeLemma {
@@ -183,8 +188,10 @@ pub fn dispatch(
             store.add_literature(&problem_id, &lit)?;
             Ok(serde_json::to_value(lit)?)
         }
-        Command::CheckLean { code } => {
-            let res = lean::check_lean_snippet(&code);
+        Command::CheckLean { code, statement } => {
+            let dir = budget.lake_project_dir.trim();
+            let dir = (!dir.is_empty()).then(|| std::path::Path::new(dir));
+            let res = lean::check_proof(statement.as_deref(), &code, dir);
             Ok(serde_json::to_value(res)?)
         }
         Command::LeanStatus => {
@@ -200,7 +207,7 @@ pub fn dispatch(
                 .into_iter()
                 .find(|e| e.id == ledger_id)
                 .ok_or_else(|| ProofError::NotFound(format!("ledger entry {ledger_id}")))?;
-            let sys = "You are a Lean 4 formalizer. Output ONLY a self-contained Lean 4 code block (no Mathlib imports, pure Lean 4 core) proving the lemma or an equivalent finite/concrete instance. Never use `sorry` or `admit`.";
+            let sys = "You are a Lean 4 formalizer. Output ONLY a self-contained Lean 4 code block (no Mathlib imports, pure Lean 4 core) proving the lemma. State the lemma itself, not a special case. Never use `sorry`, `admit`, `axiom`, `instance`, `notation` or `#eval`.";
             let prompt = format!(
                 "Title: {}\nStatement: {}\nProof Sketch: {}",
                 entry.title, entry.statement, entry.proof_sketch
@@ -277,7 +284,8 @@ pub fn problem_summary_line(p: &Problem) -> String {
 
 pub fn ledger_badge(entry: &LedgerEntry) -> &'static str {
     match entry.kind {
-        LedgerKind::VerifiedLemma => "LEMMA",
+        LedgerKind::VerifiedLemma if entry.lean_verified => "LEAN-CHECKED LEMMA",
+        LedgerKind::VerifiedLemma => "LLM-REVIEWED LEMMA",
         LedgerKind::DeadEnd => "DEAD END",
     }
 }

@@ -21,7 +21,8 @@ ledger, and Lean 4 can check the result.
 - **Rounds**: N provers, a two-tier adversarial verifier, a summarizer briefing.
 - **Verified ledger** of accepted results, and dead ends that are not revisited.
 - **Lemma audit** in isolation, and a non-mathematical process advisor.
-- **Lean 4**: check a proof, formalize a lemma; `sorry` and `admit` are refused.
+- **Lean 4**: check a proof, formalize a lemma; `sorry`, invented axioms, code execution and files that
+  prove nothing are refused.
 - **Export** the manuscript (Markdown or LaTeX) and a Lake project.
 
 ## Usage (GUI, CLI & MCP)
@@ -93,5 +94,5 @@ was.
 1. **Fastest Install:** just tell Claude / agy / Cursor: *"install proofcraft from gh sandraschi"*.
 2. **Math Level:** High-school / 1st-year undergrad math is enough to use the Kanban, Verifiers, Ledger, and Lean 4 `PASS`/`FAIL` checks. The two `PAPER DEMO` problems are graduate TCS examples from [arXiv:2609.40324](https://arxiv.org/abs/2609.40324).
 3. **What is a Call?** `1` call = `1` LLM inference request. One round with $N$ provers spends `3*N + 2` calls (+1 per isolated lemma audit, +1 if Lean 4 auto-formalize is on).
-4. **Lean 4 & Mathlib:** Standalone `lean --stdin` works out of the box (with `sorry`/`admit` blocked). To use `import Mathlib`, set **Lake Project Dir** in Settings (`Ctrl+,`) to a `mathlib-lab` folder built with `lake exe cache get && lake build`.
+4. **Lean 4 & Mathlib:** Standalone `lean --stdin` works out of the box (audited, see `docs/LEAN4_GUIDE.md`). To use `import Mathlib`, set **Lake Project Dir** in Settings (`Ctrl+,`) to a `mathlib-lab` folder built with `lake exe cache get && lake build`.
 5. **Shortcuts:** `Ctrl+Wheel` zoom, `Ctrl+B` toggle tab bar, `Ctrl+K` command palette, `Ctrl+,` settings.

@@ -99,7 +99,7 @@ pub fn render_workspace(
         ui.add_space(4.0);
         ui.label(
             RichText::new(
-                "Pre-loaded example from the Cogentic paper with verified Lean 4 core lemmas. Nothing is running on your PC until you click 'Run Proof Round'.",
+                "Pre-loaded example from the Cogentic paper with Lean-checked core lemmas. Nothing is running on your PC until you click 'Run Proof Round'.",
             )
             .small()
             .color(pal.warn),
@@ -234,7 +234,7 @@ pub fn render_kanban(
     ui.heading(RichText::new("Proof Discovery Kanban").color(pal.text));
     ui.label(
         RichText::new(
-            "Pipeline across Queued, In Progress, Verified, and Budget-Capped problems. Demo cards come from Cogentic (arXiv:2609.40324).",
+            "Pipeline across Queued, In Progress, LLM-Reviewed, and Budget-Capped problems. LLM-reviewed means two LLM verifiers accepted a draft, not that Lean checked it. Demo cards come from Cogentic (arXiv:2609.40324).",
         )
         .color(pal.muted),
     );
@@ -289,7 +289,7 @@ pub fn render_kanban(
     let cols_spec = [
         ("Queued", ProblemStatus::Queued, pal.muted),
         ("In Progress", ProblemStatus::InProgress, pal.accent),
-        ("Verified", ProblemStatus::Verified, pal.pass),
+        ("LLM-Reviewed", ProblemStatus::LlmReviewed, pal.warn),
         ("Budget Cap", ProblemStatus::BudgetExhausted, pal.fail),
     ];
 
@@ -512,7 +512,7 @@ pub fn render_ledger(
         |ui| {
             ui.label(
                 RichText::new(
-                    "Checks pure Lean 4 core or a configured Lake/Mathlib workspace. Rejects `sorry` and `admit`.",
+                    "Checks pure Lean 4 core or a configured Lake/Mathlib workspace. Rejects sorry, invented axioms, code execution, instances, notation, and files that prove nothing.",
                 )
                 .small()
                 .color(pal.muted),
@@ -529,7 +529,14 @@ pub fn render_ledger(
                     *lean_output = if !res.available {
                         res.stderr
                     } else if res.passed {
-                        "PASS: Lean 4 accepted snippet with 0 errors and 0 sorrys.".to_string()
+                        format!(
+                            "PASS. Lean accepted these statements (check that they say what you mean):\n{}",
+                            res.theorems
+                                .iter()
+                                .map(|t| format!("{} : {}", t.name, t.statement))
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        )
                     } else {
                         format!("FAIL:\n{}\n{}", res.stdout, res.stderr)
                     };
@@ -551,9 +558,11 @@ pub fn render_ledger(
 
     egui::ScrollArea::vertical().show(ui, |ui| {
         for entry in &detail.ledger {
-            let (tag, col) = match entry.kind {
-                LedgerKind::VerifiedLemma => ("VERIFIED LEMMA", pal.pass),
-                LedgerKind::DeadEnd => ("DEAD END", pal.fail),
+            let tag = proofcraft_core::ledger_badge(entry);
+            let col = match entry.kind {
+                LedgerKind::VerifiedLemma if entry.lean_verified => pal.pass,
+                LedgerKind::VerifiedLemma => pal.warn,
+                LedgerKind::DeadEnd => pal.fail,
             };
             egui::Frame::new()
                 .fill(pal.card)
@@ -564,10 +573,7 @@ pub fn render_ledger(
                     ui.horizontal(|ui| {
                         badge(ui, tag, col);
                         if entry.isolated_verified {
-                            badge(ui, "ISOLATED CHECKED", pal.accent);
-                        }
-                        if entry.lean_verified {
-                            badge(ui, "LEAN 4 VERIFIED", pal.pass);
+                            badge(ui, "ISOLATED LLM CHECK", pal.accent);
                         }
                         ui.label(RichText::new(&entry.title).strong().color(pal.text));
                     });
@@ -583,7 +589,7 @@ pub fn render_ledger(
                         });
                     }
                     if entry.kind == LedgerKind::VerifiedLemma
-                        && ui.button("Formalize & Verify in Lean 4").clicked()
+                        && ui.button("Formalize & Check in Lean 4").clicked()
                     {
                         match proofcraft_core::dispatch(
                             store,
@@ -915,7 +921,7 @@ fn render_pipeline_animation(ui: &mut egui::Ui, pal: &Palette, active: bool) {
         "Adversarial pass #1: assumes every step & citation is false until proven.",
         "Adversarial pass #2: reads all drafts side-by-side for shared blind spots.",
         "Extracts partial lemmas from failed drafts and re-verifies in isolation.",
-        "Runs `lean --stdin` / Lake and rejects any `sorry` or `admit`.",
+        "Checks formalized lemmas with Lean and audits axioms, statements and code execution.",
         "Updates standing prover/verifier rigor instructions for the next round.",
     ];
 
@@ -1036,7 +1042,7 @@ fn render_telemetry_chart(ui: &mut egui::Ui, pal: &Palette, detail: &ProblemDeta
             let lean_ok = detail.ledger.iter().filter(|l| l.lean_verified).count();
             ui.label(
                 RichText::new(format!(
-                    "Round Telemetry: {} attempts | {} verified lemmas | {} Lean 4 verified",
+                    "Round Telemetry: {} attempts | {} LLM-reviewed lemmas | {} Lean-checked",
                     detail.attempts.len(),
                     lem_ok,
                     lean_ok

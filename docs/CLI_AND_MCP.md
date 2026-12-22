@@ -22,6 +22,7 @@
 - `proofcraft-mcp run-round --problem-id <id> --provers 2`
 - `proofcraft-mcp lean-status`
 - `proofcraft-mcp check-lean --code "theorem t : 1 + 1 = 2 := rfl"`
+- `proofcraft-mcp check-lean --statement "theorem t : 1 + 1 = 2 := sorry" --code "theorem t : 1 + 1 = 2 := rfl"` (also checks that exactly this statement was proved; the MCP tool takes the same `statement` argument)
 - `proofcraft-mcp formalize-lemma --problem-id <id> --ledger-id <lem>`
 - `proofcraft-mcp consolidate --problem-id <id> --format tex`
 - `proofcraft-mcp export-lake --problem-id <id> --out-dir ./out_lake`

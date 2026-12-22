@@ -82,10 +82,13 @@ enum SubCmd {
         #[arg(long)]
         arxiv_id: String,
     },
-    /// Check a Lean 4 snippet via local `lean --stdin`
+    /// Check and audit a Lean 4 file (axioms, sorry, code execution, changed statement)
     CheckLean {
         #[arg(long)]
         code: String,
+        /// Trusted file with the theorem to prove (proofs may be `sorry`)
+        #[arg(long)]
+        statement: Option<String>,
     },
     /// Show detected Lean 4 toolchain status
     LeanStatus,
@@ -224,11 +227,12 @@ impl ToolHost for ProofHost {
             }),
             json!({
                 "name": "proof_check_lean",
-                "description": "Run local `lean --stdin` verification on a Lean 4 snippet (rejects `sorry` and `admit`).",
+                "description": "Check a Lean 4 file with Lean and audit it. Rejects sorry, invented axioms, code execution, instances and notation, files without a theorem and theorems that only state True. Pass `statement` (the trusted theorem, proof may be sorry) to make sure exactly that was proved; without it, read `theorems` in the result to see what was proved.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "code": { "type": "string" }
+                        "code": { "type": "string" },
+                        "statement": { "type": "string" }
                     },
                     "required": ["code"]
                 }
@@ -240,7 +244,7 @@ impl ToolHost for ProofHost {
             }),
             json!({
                 "name": "proof_formalize_lemma",
-                "description": "Translate a Verified Ledger lemma into Lean 4 via the configured LLM and verify it with `lean --stdin`.",
+                "description": "Translate a Verified Ledger lemma into Lean 4 via the configured LLM and check it with Lean plus the acceptance audit. The LLM also writes the Lean statement, so compare it with the lemma.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -369,6 +373,10 @@ impl ToolHost for ProofHost {
                     .and_then(Value::as_str)
                     .ok_or_else(|| "missing code".to_string())?
                     .to_string(),
+                statement: args
+                    .get("statement")
+                    .and_then(Value::as_str)
+                    .map(ToString::to_string),
             },
             "proof_lean_status" => Command::LeanStatus,
             "proof_formalize_lemma" => Command::FormalizeLemma {
@@ -530,7 +538,7 @@ fn main() {
             problem_id,
             arxiv_id,
         },
-        SubCmd::CheckLean { code } => Command::CheckLean { code },
+        SubCmd::CheckLean { code, statement } => Command::CheckLean { code, statement },
         SubCmd::LeanStatus => Command::LeanStatus,
         SubCmd::FormalizeLemma {
             problem_id,

@@ -274,11 +274,11 @@ impl ProofCraftApp {
                 match res {
                     Ok(report) => {
                         self.status_msg = format!(
-                            "Round {} complete: {} calls, {} lemmas promoted, verified={}",
+                            "Round {} complete: {} calls, {} lemmas promoted, accepted by both LLM verifiers: {}",
                             report.round,
                             report.calls_spent,
                             report.lemmas_promoted,
-                            report.verified_solution_found
+                            report.llm_reviewed_solution
                         );
                     }
                     Err(err) => {

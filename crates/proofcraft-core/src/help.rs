@@ -36,11 +36,11 @@ impl HelpTab {
         match self {
             Self::GetStarted => concat!(
                 "WHAT MATH LEVEL DO YOU NEED?\n",
-                "- Playing around & understanding the workflow (High school / 1st-year undergrad): Basic algebra, inequalities (2ab <= a^2 + b^2), induction, and lemma vs. counterexample is plenty. Lean 4 gives a clean binary PASS/FAIL (0 errors, 0 sorrys).\n",
+                "- Playing around & understanding the workflow (High school / 1st-year undergrad): Basic algebra, inequalities (2ab <= a^2 + b^2), induction, and lemma vs. counterexample is plenty. Lean 4 gives a clean PASS/FAIL, and shows which statements it accepted.\n",
                 "- Running your own problems (Undergrad discrete math / CS): Combinatorics, graph properties, algorithm invariants, and elementary number theory work great.\n",
-                "- Auditing the two PAPER DEMO problems (Grad-level TCS): Those two examples come from STOC/FOCS online learning theory. For unformalized prose (without LEAN 4 VERIFIED), only trust proofs in domains where you can check the steps yourself.\n\n",
+                "- Auditing the two PAPER DEMO problems (Grad-level TCS): Those two examples come from STOC/FOCS online learning theory. For unformalized prose (not marked LEAN-CHECKED), only trust proofs in domains where you can check the steps yourself.\n\n",
                 "QUICK START\n",
-                "1. Open Kanban to browse Queued / In Progress / Verified / Budget Cap cards, load a curated Pack (+ Lean Warmup, + Erdos Pack), or import from an arXiv/erdosproblems.com URL.\n",
+                "1. Open Kanban to browse Queued / In Progress / LLM-Reviewed / Budget Cap cards, load a curated Pack (+ Lean Warmup, + Erdos Pack), or import from an arXiv/erdosproblems.com URL.\n",
                 "2. Open Settings (Ctrl+,) -> LLM & Providers to run Live Model Discovery against local Ollama/LM Studio or Gemini/Anthropic/OpenAI-Compat.\n",
                 "3. Click 'Run Proof Round' in the sidebar and watch the 8-stage animation in Rounds & Verifiers.\n\n",
                 "Full guide: docs/MATH_AND_COGENTIC.md"
@@ -56,7 +56,7 @@ impl HelpTab {
                 "4. Individual Verifier: assumes every step & citation is false until justified.\n",
                 "5. Comparative Verifier: reads all drafts side-by-side for shared blind spots.\n",
                 "6. Ledger Auditor: re-verifies salvaged lemmas in isolation; logs Dead Ends.\n",
-                "7. Lean 4 Gate: mechanically checks formalized lemmas (zero sorrys).\n",
+                "7. Lean 4 Gate: mechanically checks formalized lemmas and audits what they rest on.\n",
                 "8. Process Advisor: tightens prover/verifier rigor instructions across rounds.\n\n",
                 "WHAT IS A 'CALL'? (BUDGET MATH)\n",
                 "One 'call' = one single LLM inference request (one prompt -> one completion).\n",
@@ -64,9 +64,10 @@ impl HelpTab {
             ),
             Self::Lean4Core => concat!(
                 "LEAN 4 FORMAL VERIFICATION (CORE ENGINE)\n",
-                "- Automatic Resolution: Finds `lean` on PATH or in `%USERPROFILE%\\.elan\\bin\\lean.exe`.\n",
-                "- Anti-Cheating `sorry` / `admit` Guard: Rejects any proof containing `sorry` or `admit` even if `lean --stdin` exits 0.\n",
-                "- One-Click & Auto-Formalization: Click 'Formalize & Verify in Lean 4' on any Verified Lemma card, or enable auto-formalization in Settings.\n\n",
+                "- Pinned Toolchain: uses Lean v4.36.0 from elan if installed, else the newest installed release. It never downloads one by itself.\n",
+                "- Acceptance Audit: rejects sorry, invented axioms, code execution, instances and notation that change meaning, and files that prove nothing. Checks stop after 2 minutes (5 in a Lake project).\n",
+                "- Read the Statement: a pass means the listed statements hold. Whether they say what you meant is for you to check.\n",
+                "- One-Click & Auto-Formalization: Click 'Formalize & Check in Lean 4' on any lemma card, or enable auto-formalization in Settings.\n\n",
                 "RUNNABLE PURE LEAN 4 EXAMPLES (NO MATHLIB REQUIRED):\n\n",
                 "-- 1. Telescoping Potential Descent (Cogentic Theorem 1 backbone)\n",
                 "def sumStep (f : Nat -> Int) : Nat -> Int\n",

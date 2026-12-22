@@ -29,10 +29,10 @@ just ci
 | Guide | Covers |
 |---|---|
 | [Math, Cogentic & Calls](docs/MATH_AND_COGENTIC.md) | Required math levels, Cogentic paper (`arXiv:2609.40324`), what a "call" is (`3*N + 2`), and problem sources |
-| [Lean 4 Core Guide](docs/LEAN4_GUIDE.md) | Automatic `lean` detection, `sorry`/`admit` guard, and runnable pure Lean 4 examples |
+| [Lean 4 Core Guide](docs/LEAN4_GUIDE.md) | Pinned toolchain, what the acceptance audit rejects, and runnable pure Lean 4 examples |
 | [Lake & Mathlib Guide](docs/LAKE_AND_MATHLIB.md) | `lake` setup, `mathlib-lab` with `lake exe cache get`, `Lake Project Dir`, and Lake project export |
 | [CLI, MCP & Launchers](docs/CLI_AND_MCP.md) | All CLI subcommands, 15 MCP `2026-07-28` tools, and `start.bat`/`start.ps1` |
-| [Roadmap](docs/ROADMAP.md) | Known gaps in what "verified" means today, and what comes next |
+| [Roadmap](docs/ROADMAP.md) | What a pass means today, and what comes next |
 | [Hardware Profiles](docs/HARDWARE.md) | Planned scaling from one GPU to DGX Spark, Mac Studio and racks |
 | [Machine-Proof Chronicle](docs/CHRONICLE.md) | Recent AI proof results, with how far each has been checked |
 | [HELP.md](HELP.md) | Quick in-repo reference mirroring the 7-tab in-app Help Center |
@@ -47,16 +47,16 @@ just ci
 
 | Feature | Status | Notes |
 |---|---|---|
-| Kanban Pipeline Board + `PAPER DEMO` vs `LOCAL` badges | `Implemented` | Queued, In Progress, Verified, Budget Cap |
+| Kanban Pipeline Board + `PAPER DEMO` vs `LOCAL` badges | `Implemented` | Queued, In Progress, LLM-Reviewed, Budget Cap |
 | Animated 8-Stage Cogentic + Lean 4 Loop & Telemetry Chart | `Implemented` | Live pulse during rounds + Play/Pause replay |
 | Two-Tier Adversarial Verification + Isolated Lemma Auditor | `Implemented` | Individual + Comparative verifiers + Dead Ends |
-| Lean 4 Formal Verification (`lean --stdin` + `sorry` guard) | `Implemented` | Rejects `sorry`/`admit`; one-click & auto-formalize |
+| Lean 4 checking (pinned toolchain, time limit) | `Implemented` | One-click & auto-formalize; the LLM also writes the Lean statement, so read it |
 | Lake / Mathlib Workspace Support & Lake Project Export | `Implemented` | `lake env lean --stdin` + `lakefile.toml` export |
 | Online Problem Importer (`arXiv`, `erdosproblems.com`, `.lean`) & Packs | `Implemented` | Warmup, Erdos, and Cogentic packs |
 | Live LLM Discovery & Hybrid Role Routing (Ollama/LM Studio/APIs) | `Implemented` | Excludes embed-only models; masked key status |
 | Pure-Rust CLI & MCP Stdio (`2026-07-28`, 15 tools) | `Implemented` | `proofcraft-mcp mcp` + `skill://` resource |
 | Native `egui` Studio (3 skins, Copilot, 7-Tab Help, Settings, `.tex`/`.md`) | `Implemented` | `--smoke-test` + headless `egui` frame tests |
-| Acceptance audit (axioms, changed statements, code execution) | `Planned` | A passing Lean check does not rule these out yet, see the [roadmap](docs/ROADMAP.md) |
+| Acceptance audit (axioms, changed statements, code execution) | `Implemented` | Runs on every Lean check, see the [Lean guide](docs/LEAN4_GUIDE.md) |
 | Hardware profiles and detection | `Planned` | [HARDWARE.md](docs/HARDWARE.md) |
 
 ## License

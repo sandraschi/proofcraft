@@ -71,10 +71,25 @@ pub fn build_prover_briefing(detail: &ProblemDetail, prover_idx: u32) -> String 
     out
 }
 
+/// What a verifier must see: the claim as stated, and the text to judge.
+pub fn build_verifier_input(statement: &str, drafts: &str) -> String {
+    format!(
+        "PROBLEM STATEMENT (the proof must establish exactly this):\n{statement}\n\nDRAFT TO JUDGE:\n{drafts}"
+    )
+}
+
 pub fn parse_verdict_response(raw: &str) -> (Verdict, String) {
-    let mut lines = raw.lines();
-    let first = lines.next().unwrap_or("").trim();
-    let verdict = if first.to_ascii_uppercase().contains("PASS") {
+    let mut lines = raw.trim_start().lines();
+    let first: String = lines
+        .next()
+        .unwrap_or("")
+        .to_ascii_uppercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect();
+    let words: Vec<&str> = first.split_whitespace().collect();
+    // Only a bare PASS counts. "DOES NOT PASS" and "PASS only if ..." are failures.
+    let verdict = if matches!(words.as_slice(), ["PASS"] | ["VERDICT", "PASS"]) {
         Verdict::Pass
     } else {
         Verdict::Fail
@@ -157,27 +172,27 @@ pub fn execute_round(
     let comp_raw = llm::complete(
         provider,
         &routing.verifier_model,
-        "You are the Comparative Adversarial Verifier. Compare all drafts side-by-side for shared blind spots. First line MUST be PASS or FAIL.",
-        &combined_drafts,
+        "You are the Comparative Adversarial Verifier. Compare all drafts side-by-side for shared blind spots, and check that they prove the given statement and not a weaker one. First line MUST be exactly PASS or FAIL and nothing else.",
+        &build_verifier_input(&detail.problem.statement, &combined_drafts),
     )?;
     calls_spent += 1;
     let (comp_verdict, comp_objection) = parse_verdict_response(&comp_raw);
 
-    let mut verified_solution_found = false;
+    let mut llm_reviewed_solution = false;
     let mut lemmas_promoted = 0usize;
 
     for mut att in round_attempts.drain(..) {
         att.comp_verdict = comp_verdict;
         att.comp_objection = comp_objection.clone();
         if att.single_verdict == Verdict::Pass && att.comp_verdict == Verdict::Pass {
-            verified_solution_found = true;
+            llm_reviewed_solution = true;
         } else if att.single_verdict == Verdict::Pass {
             // Salvage confirmed fragment into Verified Ledger after isolated check
             let iso_raw = llm::complete(
                 provider,
                 &routing.verifier_model,
-                "Isolated Lemma Auditor: verify whether the core lemma of this draft stands on its own without external assumptions. First line PASS or FAIL.",
-                &att.draft_markdown,
+                "Isolated Lemma Auditor: verify whether the core lemma of this draft stands on its own without external assumptions. First line MUST be exactly PASS or FAIL and nothing else.",
+                &build_verifier_input(&detail.problem.statement, &att.draft_markdown),
             )?;
             calls_spent += 1;
             let (iso_v, iso_obj) = parse_verdict_response(&iso_raw);
@@ -197,7 +212,7 @@ pub fn execute_round(
                     if let Ok(raw_lean) = llm::complete(
                         provider,
                         &routing.prover_model,
-                        "Translate this lemma into self-contained Lean 4 code. Never use sorry or admit.",
+                        "Translate this lemma into self-contained Lean 4 code. State the lemma itself, not a special case. Never use sorry, admit, axiom, instance, notation or #eval.",
                         &format!("{}\n{}", entry.statement, entry.proof_sketch),
                     ) {
                         calls_spent += 1;
@@ -235,8 +250,8 @@ pub fn execute_round(
     };
     store.add_advisor_note(problem_id, &note)?;
 
-    let next_status = if verified_solution_found {
-        ProblemStatus::Verified
+    let next_status = if llm_reviewed_solution {
+        ProblemStatus::LlmReviewed
     } else {
         ProblemStatus::InProgress
     };
@@ -248,7 +263,7 @@ pub fn execute_round(
         calls_spent,
         attempts_added: num_provers as usize,
         lemmas_promoted,
-        verified_solution_found,
+        llm_reviewed_solution,
         advisor_delta: note.instruction_delta,
     })
 }
@@ -277,8 +292,8 @@ fn run_single_prover(
     let single_raw = llm::complete(
         provider,
         &routing.verifier_model,
-        "You are an Adversarial Verifier. Assume EVERY step is wrong and EVERY citation is false until justified. First line MUST be PASS or FAIL, followed by your exact objection.",
-        &draft,
+        "You are an Adversarial Verifier. Assume EVERY step is wrong and EVERY citation is false until justified. A proof of a different or weaker statement is a FAIL. First line MUST be exactly PASS or FAIL and nothing else, followed by your exact objection on the next lines.",
+        &build_verifier_input(&detail.problem.statement, &draft),
     )?;
     let (single_verdict, single_objection) = parse_verdict_response(&single_raw);
     let attempt = Attempt {

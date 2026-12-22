@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 pub enum ProblemStatus {
     Queued,
     InProgress,
-    Verified,
+    /// Two LLM verifiers said PASS. Lean has not checked the whole proof.
+    /// Stored as "Verified" up to v0.2.0.
+    #[serde(alias = "Verified")]
+    LlmReviewed,
     BudgetExhausted,
 }
 
@@ -14,7 +17,7 @@ impl ProblemStatus {
         match self {
             Self::Queued => "Queued",
             Self::InProgress => "InProgress",
-            Self::Verified => "Verified",
+            Self::LlmReviewed => "LlmReviewed",
             Self::BudgetExhausted => "BudgetExhausted",
         }
     }
@@ -22,7 +25,7 @@ impl ProblemStatus {
     pub fn from_str_lossy(s: &str) -> Self {
         match s {
             "InProgress" => Self::InProgress,
-            "Verified" => Self::Verified,
+            "LlmReviewed" | "Verified" => Self::LlmReviewed,
             "BudgetExhausted" => Self::BudgetExhausted,
             _ => Self::Queued,
         }
@@ -299,6 +302,7 @@ pub struct RoundReport {
     pub calls_spent: u32,
     pub attempts_added: usize,
     pub lemmas_promoted: usize,
-    pub verified_solution_found: bool,
+    /// Both LLM verifiers accepted a draft. Not a Lean check.
+    pub llm_reviewed_solution: bool,
     pub advisor_delta: String,
 }

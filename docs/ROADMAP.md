@@ -4,26 +4,20 @@ On 2026-12-22 the planned separate app "mathcraft" was folded into proofcraft
 (Sandra's decision). proofcraft is the one Lean proving craft app; leanforge-mcp
 stays the reference implementation until its core is ported here.
 
-## 1. Make "verified" mean verified (before anything else)
+## 1. Make "verified" mean verified: done 2026-12-22
 
-Measured 2026-12-22 on v0.2.0: `proof_check_lean` returned `passed: true` for a
-proof of `1 = 2` from an invented `axiom cheat : False`, for a theorem named
-`riemann_hypothesis` that states `True`, for an empty file, and for a file whose
-`#eval` ran code on the host. Further gaps, from reading the code:
+v0.2.0 accepted a proof of `1 = 2` from an invented axiom, a "Riemann hypothesis"
+that states `True`, empty files, and files that ran code through `#eval`. Two LLM
+calls saying PASS made a problem `Verified`. All of this is fixed and covered by
+tests (`crates/proofcraft-core/src/checker_tests.rs`); see CHANGELOG.md.
 
-- A problem becomes `Verified` when two LLM calls say PASS; Lean is not involved.
-- `parse_verdict_response` accepts any first line containing "PASS", including
-  "DOES NOT PASS".
-- The verifiers are not shown the problem statement, only the draft.
-- `lean` is called without a pinned toolchain or a timeout. With elan's default
-  `stable`, a new Lean release makes the app hang on a silent download.
-- `sorry` inside a block comment rejects a valid proof.
-- CI runs tests that need Lean on a runner without Lean, so it is red.
+Still open:
 
-Fix: port leanforge-mcp `core/audit.py` (lexical guard, elaborated statement and
-definition hashes, axiom check), separate "LLM-reviewed" from "Lean-verified" in
-model and UI, strict verdict parsing, pinned toolchain, timeout with process
-tree kill, and tests for each cheat above.
+- A whole problem cannot become Lean-verified yet, only lemmas can. The best
+  status a problem reaches is `LLM-Reviewed`. This needs the proof loop below.
+- When a lemma is formalized, the LLM writes the Lean statement as well as the
+  proof. A person has to compare it with the lemma.
+- No replay in an independent kernel, no OS sandbox.
 
 ## 2. Port the leanforge proof loop
 
