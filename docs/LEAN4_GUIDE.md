@@ -8,7 +8,7 @@
 - **Acceptance audit:** Lean exiting `0` is not enough when an LLM wrote the file. Before Lean runs, `proofcraft` refuses files that execute code (`#eval`, `run_cmd`, ...), extend the syntax, or add `axiom`, `instance`, `notation` and similar. After Lean runs, it asks Lean which axioms each theorem rests on and rejects `sorry` and anything beyond `propext`, `Classical.choice` and `Quot.sound`. Files with no named theorem, or whose theorems only state `True`, are rejected too.
 - **Statement check:** pass the trusted statement (`--statement`, proof may be `sorry`) and the proof must establish exactly that, with unchanged definitions.
 - **What a pass does not tell you:** without `--statement`, a pass only means the listed statements hold. A false idea can hide in a wrong definition or a weaker claim, so read them. The audit is not a sandbox and not an independent kernel; replay important results with an external checker.
-- **Pinned toolchain and time limit:** Lean v4.36.0 is used if installed through elan, else the newest installed release. Checks stop after 2 minutes, 5 in a Lake project.
+- **Pinned toolchain and time limit:** Lean v4.36.0 is used if installed through elan, else the newest installed release. Checks stop after 5 minutes, and at most four run at once.
 - **One-click & Auto-formalization:** Click **Formalize & Check in Lean 4** on any lemma in the ledger, or enable **Auto-formalize promoted lemmas in Lean 4** in Settings (`Ctrl+,`).
 
 ---

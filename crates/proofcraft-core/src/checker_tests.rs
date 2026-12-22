@@ -12,7 +12,27 @@ fn check(code: &str) -> LeanCheckResult {
         "Lean is needed for this test: {}",
         res.stderr
     );
+    // A timeout also means "not passed" and would hide a cheat that gets through.
+    assert!(!res.stderr.contains("was stopped after"), "{}", res.stderr);
     res
+}
+
+#[test]
+fn only_so_many_lean_processes_run_at_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let slots = crate::lean::Slots::new(2);
+    let (now, peak) = (AtomicUsize::new(0), AtomicUsize::new(0));
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                let _slot = slots.acquire();
+                peak.fetch_max(now.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                now.fetch_sub(1, Ordering::SeqCst);
+            });
+        }
+    });
+    assert_eq!(peak.load(Ordering::SeqCst), 2);
 }
 
 fn assert_rejected(code: &str) -> LeanCheckResult {

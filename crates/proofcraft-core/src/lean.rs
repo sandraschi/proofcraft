@@ -10,8 +10,11 @@ use std::time::{Duration, Instant};
 /// makes it download a toolchain in the middle of a check.
 pub const PINNED_TOOLCHAIN: &str = "leanprover/lean4:v4.36.0";
 
-const CORE_TIMEOUT: Duration = Duration::from_secs(120);
-const LAKE_TIMEOUT: Duration = Duration::from_secs(300);
+/// Generous on purpose: loading Lean takes seconds from a warm disk cache, but over a
+/// minute on a busy machine right after a restart.
+const TIMEOUT: Duration = Duration::from_secs(300);
+/// Each Lean process reads hundreds of MB and needs up to 3 GB with Mathlib.
+static LEAN_SLOTS: Slots = Slots::new(4);
 const MAX_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -116,6 +119,47 @@ pub fn resolve_lake_exe() -> Option<PathBuf> {
 
 fn install_hint(spec: &str) -> String {
     format!("Lean toolchain {spec} is not installed. Run: elan toolchain install {spec}")
+}
+
+/// Counting semaphore: at most `max` holders at a time.
+pub struct Slots {
+    max: usize,
+    used: std::sync::Mutex<usize>,
+    freed: std::sync::Condvar,
+}
+
+pub struct Slot<'a>(&'a Slots);
+
+impl Slots {
+    pub const fn new(max: usize) -> Self {
+        Self {
+            max,
+            used: std::sync::Mutex::new(0),
+            freed: std::sync::Condvar::new(),
+        }
+    }
+
+    fn used(&self) -> std::sync::MutexGuard<'_, usize> {
+        self.used
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn acquire(&self) -> Slot<'_> {
+        let mut used = self
+            .freed
+            .wait_while(self.used(), |n| *n >= self.max)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *used += 1;
+        Slot(self)
+    }
+}
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        *self.0.used() -= 1;
+        self.0.freed.notify_one();
+    }
 }
 
 #[derive(Debug)]
@@ -253,15 +297,15 @@ pub fn extract_lean_block(raw: &str) -> String {
     raw.trim().to_string()
 }
 
-/// The command that reads a Lean file from stdin, and its time limit.
-fn lean_command(project_dir: Option<&Path>) -> std::result::Result<(Command, Duration), String> {
+/// The command that reads a Lean file from stdin.
+fn lean_command(project_dir: Option<&Path>) -> std::result::Result<Command, String> {
     let project = project_dir
         .filter(|p| p.join("lakefile.lean").is_file() || p.join("lakefile.toml").is_file());
     let Some(dir) = project else {
         let exe = resolve_lean_exe().ok_or_else(|| install_hint(PINNED_TOOLCHAIN))?;
         let mut cmd = Command::new(exe);
         cmd.arg("--stdin");
-        return Ok((cmd, CORE_TIMEOUT));
+        return Ok(cmd);
     };
     let lake = match std::fs::read_to_string(dir.join("lean-toolchain")) {
         Ok(spec) => installed_exe(&spec, "lake").ok_or_else(|| install_hint(spec.trim()))?,
@@ -279,7 +323,7 @@ fn lean_command(project_dir: Option<&Path>) -> std::result::Result<(Command, Dur
         cmd.env("PATH", path);
     }
     cmd.args(["env", "lean", "--stdin"]).current_dir(dir);
-    Ok((cmd, LAKE_TIMEOUT))
+    Ok(cmd)
 }
 
 struct Compiled {
@@ -291,15 +335,17 @@ fn compile_with_audit(
     code: &str,
     project_dir: Option<&Path>,
 ) -> std::result::Result<Compiled, String> {
-    let (cmd, limit) = lean_command(project_dir)?;
+    let cmd = lean_command(project_dir)?;
+    // Wait for a slot first, so that waiting does not count towards the limit.
+    let _slot = LEAN_SLOTS.acquire();
     let nonce = audit::new_nonce();
-    let mut run = run_with_timeout(cmd, &audit::with_audit(code, &nonce), limit)
+    let mut run = run_with_timeout(cmd, &audit::with_audit(code, &nonce), TIMEOUT)
         .map_err(|e| format!("could not run Lean: {e}"))?;
     let facts = audit::parse_audit(&run.stdout, &nonce);
     run.stdout = audit::strip_audit_output(&run.stdout, &nonce);
     if run.timed_out {
         run.stderr
-            .push_str(&format!("Lean was stopped after {} s", limit.as_secs()));
+            .push_str(&format!("Lean was stopped after {} s", TIMEOUT.as_secs()));
     }
     Ok(Compiled { run, facts })
 }

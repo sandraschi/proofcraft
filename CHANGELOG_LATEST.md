@@ -1,7 +1,23 @@
-## proofcraft v0.2.0 (2026-11-26)
+## proofcraft v0.2.1 (2026-12-22)
 
-- **Kanban Pipeline Board & Demo Honesty:** 4-column Kanban (`Queued`, `In Progress`, `Verified`, `Budget Cap`) with explicit `PAPER DEMO (arXiv:2609.40324)` vs `LOCAL` badges.
-- **Animated 8-Stage Cogentic + Lean 4 Loop & Telemetry Chart:** Live pulse animation during rounds, Play/Pause replay, and per-round attempt/lemma bar chart.
-- **Online Problem Importer & Curated Packs:** Import from `arxiv.org`, `erdosproblems.com`, `openproblemgarden.org`, or raw `.lean`/`.md` URLs, plus one-click *Lean 4 Warmup*, *Erdos Combinatorics*, and *Cogentic Paper* packs.
-- **Lean 4.36.0 & Lake / Mathlib Core Engine:** Automatic `elan` resolution, anti-cheating `sorry`/`admit` guard, `lake env lean --stdin` workspace support, one-click & auto-formalization, and standalone `Export Lake Project` (`lakefile.toml` + `Main.lean` + `VerifiedLemmas.lean`).
-- **Modular Docs Stack & 7-Tab Help Center:** Separate guides in `docs/` (`MATH_AND_COGENTIC.md`, `LEAN4_GUIDE.md`, `LAKE_AND_MATHLIB.md`, `CLI_AND_MCP.md`), 4-panel usage cartoon, and 57 passing workspace tests.
+**Please update from v0.2.0.** Its Lean check could be fooled: it accepted a proof of `1 = 2` from an invented axiom, a "Riemann hypothesis" that only states `True`, and empty files, and it ran `#eval` code from the file being checked.
+
+### Fixed
+- Every Lean check now goes through an acceptance audit. Rejected: `sorry`, invented axioms, code execution, instances and notation that change meaning, files that prove nothing.
+- An LLM verifier that answers "DOES NOT PASS" no longer counts as a pass, and verifiers now see the problem statement.
+- Lean runs from a fixed version (v4.36.0) if installed, never downloads one by itself, and is stopped after 5 minutes. At most four checks run at once.
+
+### Changed
+- Problems marked "Verified" are now "LLM-Reviewed". Two LLMs accepted them; Lean did not check them.
+- "Lean verified" marks set by v0.2.0 on your own lemmas are cleared once. The Lean code is kept; formalize again to re-check.
+- `check-lean` accepts an optional `--statement` and then checks that exactly this statement was proved. Results list the theorems and the axioms they use.
+
+### Good to know
+- Only lemmas can be checked by Lean so far, not whole problems.
+- When an LLM formalizes a lemma it also writes the Lean statement. Read it before you trust the result.
+- For Lean checks, install [elan](https://github.com/leanprover/elan) and run `elan toolchain install leanprover/lean4:v4.36.0`.
+
+### Downloads
+- `proofcraft-0.2.1-setup.exe`: installer for the current user
+- `proofcraft-app.exe`: the app, no installation needed
+- `proofcraft-mcp.exe`: command line and MCP server

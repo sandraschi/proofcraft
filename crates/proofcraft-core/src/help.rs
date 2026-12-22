@@ -65,7 +65,7 @@ impl HelpTab {
             Self::Lean4Core => concat!(
                 "LEAN 4 FORMAL VERIFICATION (CORE ENGINE)\n",
                 "- Pinned Toolchain: uses Lean v4.36.0 from elan if installed, else the newest installed release. It never downloads one by itself.\n",
-                "- Acceptance Audit: rejects sorry, invented axioms, code execution, instances and notation that change meaning, and files that prove nothing. Checks stop after 2 minutes (5 in a Lake project).\n",
+                "- Acceptance Audit: rejects sorry, invented axioms, code execution, instances and notation that change meaning, and files that prove nothing. Checks stop after 5 minutes; at most 4 run at once.\n",
                 "- Read the Statement: a pass means the listed statements hold. Whether they say what you meant is for you to check.\n",
                 "- One-Click & Auto-Formalization: Click 'Formalize & Check in Lean 4' on any lemma card, or enable auto-formalization in Settings.\n\n",
                 "RUNNABLE PURE LEAN 4 EXAMPLES (NO MATHLIB REQUIRED):\n\n",
