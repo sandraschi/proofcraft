@@ -32,6 +32,9 @@ just ci
 | [Lean 4 Core Guide](docs/LEAN4_GUIDE.md) | Automatic `lean` detection, `sorry`/`admit` guard, and runnable pure Lean 4 examples |
 | [Lake & Mathlib Guide](docs/LAKE_AND_MATHLIB.md) | `lake` setup, `mathlib-lab` with `lake exe cache get`, `Lake Project Dir`, and Lake project export |
 | [CLI, MCP & Launchers](docs/CLI_AND_MCP.md) | All CLI subcommands, 15 MCP `2026-07-28` tools, and `start.bat`/`start.ps1` |
+| [Roadmap](docs/ROADMAP.md) | Known gaps in what "verified" means today, and what comes next |
+| [Hardware Profiles](docs/HARDWARE.md) | Planned scaling from one GPU to DGX Spark, Mac Studio and racks |
+| [Machine-Proof Chronicle](docs/CHRONICLE.md) | Recent AI proof results, with how far each has been checked |
 | [HELP.md](HELP.md) | Quick in-repo reference mirroring the 7-tab in-app Help Center |
 
 ## Architecture
@@ -53,6 +56,8 @@ just ci
 | Live LLM Discovery & Hybrid Role Routing (Ollama/LM Studio/APIs) | `Implemented` | Excludes embed-only models; masked key status |
 | Pure-Rust CLI & MCP Stdio (`2026-07-28`, 15 tools) | `Implemented` | `proofcraft-mcp mcp` + `skill://` resource |
 | Native `egui` Studio (3 skins, Copilot, 7-Tab Help, Settings, `.tex`/`.md`) | `Implemented` | `--smoke-test` + headless `egui` frame tests |
+| Acceptance audit (axioms, changed statements, code execution) | `Planned` | A passing Lean check does not rule these out yet, see the [roadmap](docs/ROADMAP.md) |
+| Hardware profiles and detection | `Planned` | [HARDWARE.md](docs/HARDWARE.md) |
 
 ## License
 

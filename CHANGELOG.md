@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Folded in the planned mathcraft app: `docs/ROADMAP.md`, `docs/HARDWARE.md`, `docs/CHRONICLE.md`. README lists the acceptance audit and hardware profiles as Planned.
+
 ## 0.2.0 - 2026-11-26
 - Added 4-column Kanban pipeline board with `PAPER DEMO` vs `LOCAL` honesty badges.
 - Added animated 8-stage Cogentic + Lean 4 loop visualizer and round telemetry chart.
