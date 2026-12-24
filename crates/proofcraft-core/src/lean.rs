@@ -346,28 +346,79 @@ fn lean_invocation(
     Ok(cmd)
 }
 
+/// Lean sometimes cannot read one of its own library files while the machine is very
+/// busy (seen on Windows on 2026-12-23 and 2026-12-24; the cause is not known). That
+/// says nothing about the proof, so the run is repeated after these pauses.
+const UNREADABLE_PAUSES: [Duration; 2] = [Duration::from_secs(2), Duration::from_secs(10)];
+
+/// What to tell the user when the retries did not help.
+pub(crate) const UNREADABLE_REASON: &str =
+    "Lean could not read its own library files, which happens when the computer is very busy. This says nothing about the proof: check again";
+
+/// Lean's output says that a library file could not be read.
+pub(crate) fn library_unreadable(output: &str) -> bool {
+    output.lines().any(|line| {
+        line.split_once("failed to read file '")
+            .is_some_and(|(_, rest)| {
+                let file = rest.split('\'').next().unwrap_or_default();
+                [".olean", ".ilean", ".ir"]
+                    .iter()
+                    .any(|ext| file.ends_with(ext) || file.contains(&format!("{ext}.")))
+            })
+    })
+}
+
+/// Runs Lean again while it cannot read its library, once per pause. The flag says
+/// whether the last run still could not.
+pub(crate) fn retry_while_unreadable<E>(
+    pauses: &[Duration],
+    mut run: impl FnMut() -> std::result::Result<RunOutput, E>,
+) -> std::result::Result<(RunOutput, bool), E> {
+    let mut pauses = pauses.iter();
+    loop {
+        let out = run()?;
+        let unreadable =
+            !out.success && (library_unreadable(&out.stdout) || library_unreadable(&out.stderr));
+        if !unreadable {
+            return Ok((out, false));
+        }
+        match pauses.next() {
+            Some(pause) => std::thread::sleep(*pause),
+            None => return Ok((out, true)),
+        }
+    }
+}
+
 struct Compiled {
     run: RunOutput,
     facts: Option<audit::Facts>,
+    /// Lean could not read its library even after the retries.
+    unreadable: bool,
 }
 
 fn compile_with_audit(
     code: &str,
     project_dir: Option<&Path>,
 ) -> std::result::Result<Compiled, String> {
-    let cmd = lean_command(project_dir)?;
     // Wait for a slot first, so that waiting does not count towards the limit.
     let _slot = LEAN_SLOTS.acquire();
     let nonce = audit::new_nonce();
-    let mut run = run_with_timeout(cmd, &audit::with_audit(code, &nonce), TIMEOUT)
-        .map_err(|e| format!("could not run Lean: {e}"))?;
+    let (mut run, unreadable) = retry_while_unreadable(&UNREADABLE_PAUSES, || {
+        let cmd = lean_command(project_dir)?;
+        run_with_timeout(cmd, &audit::with_audit(code, &nonce), TIMEOUT)
+            .map_err(|e| format!("could not run Lean: {e}"))
+    })?;
     let facts = audit::parse_audit(&run.stdout, &nonce);
     run.stdout = audit::strip_audit_output(&run.stdout, &nonce);
     if run.timed_out {
         run.stderr
             .push_str(&format!("Lean was stopped after {} s", TIMEOUT.as_secs()));
     }
-    Ok(Compiled { run, facts })
+    Ok(Compiled {
+        run,
+        facts,
+        unreadable,
+    })
 }
 
 pub fn check_lean_snippet(code: &str) -> LeanCheckResult {
@@ -411,12 +462,16 @@ pub fn check_proof(
         Some(Ok(Compiled {
             run,
             facts: Some(f),
+            ..
         })) if run.success => Some(f),
         Some(Ok(c)) => {
             res.stdout = c.run.stdout;
             res.stderr = c.run.stderr;
-            res.reasons
-                .push("the statement file itself does not compile".to_string());
+            res.reasons.push(if c.unreadable {
+                UNREADABLE_REASON.to_string()
+            } else {
+                "the statement file itself does not compile".to_string()
+            });
             return finish(res);
         }
         Some(Err(e)) => {
@@ -430,6 +485,8 @@ pub fn check_proof(
         Ok(c) => {
             if c.run.timed_out {
                 res.reasons.push(c.run.stderr.clone());
+            } else if c.unreadable {
+                res.reasons.push(UNREADABLE_REASON.to_string());
             } else if !c.run.success {
                 res.reasons.push("Lean reported errors".to_string());
             }

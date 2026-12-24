@@ -425,3 +425,93 @@ fn a_failed_proof_is_not_reported_as_sorry_or_as_a_theorem() {
     assert!(res.theorems.is_empty());
     assert_eq!(res.reasons, ["Lean reported errors"]);
 }
+
+/// What Lean printed on 2026-12-24 while three other builds were running.
+const UNREADABLE_OUTPUT: &str = "<stdin>:1:0: error: failed to read file 'c:\\Users\\x\\.elan\\toolchains\\leanprover--lean4---v4.36.0\\lib\\lean\\Std\\Data\\HashMap\\Lemmas.olean'";
+
+fn lean_said(success: bool, stdout: &str) -> crate::lean::RunOutput {
+    crate::lean::RunOutput {
+        success,
+        timed_out: false,
+        stdout: stdout.to_string(),
+        stderr: String::new(),
+    }
+}
+
+#[test]
+fn an_unreadable_library_file_is_told_apart_from_a_wrong_proof() {
+    use crate::lean::library_unreadable;
+    assert!(library_unreadable(UNREADABLE_OUTPUT));
+    assert!(library_unreadable(
+        "error: failed to read file 'D:\\p\\.lake\\build\\lib\\Mathlib\\Tactic.olean.private'"
+    ));
+    assert!(library_unreadable(
+        "x\nerror: failed to read file '/l/Init.ilean', invalid header\ny"
+    ));
+    assert!(!library_unreadable("<stdin>:2:2: error: unsolved goals"));
+    assert!(!library_unreadable(
+        "error: failed to read file 'notes.txt'"
+    ));
+    assert!(!library_unreadable(
+        "-- the word .olean alone means nothing"
+    ));
+    assert!(!library_unreadable(""));
+}
+
+#[test]
+fn lean_is_run_again_when_it_could_not_read_its_library() {
+    let mut calls = 0;
+    let none = [std::time::Duration::ZERO, std::time::Duration::ZERO];
+    let (out, unreadable) = crate::lean::retry_while_unreadable(&none, || {
+        calls += 1;
+        Ok::<_, String>(if calls < 3 {
+            lean_said(false, UNREADABLE_OUTPUT)
+        } else {
+            lean_said(true, "fine")
+        })
+    })
+    .expect("ran");
+    assert_eq!(calls, 3);
+    assert!(out.success);
+    assert!(!unreadable);
+}
+
+#[test]
+fn after_the_last_pause_it_gives_up_and_says_so() {
+    let mut calls = 0;
+    let none = [std::time::Duration::ZERO, std::time::Duration::ZERO];
+    let (out, unreadable) = crate::lean::retry_while_unreadable(&none, || {
+        calls += 1;
+        Ok::<_, String>(lean_said(false, UNREADABLE_OUTPUT))
+    })
+    .expect("ran");
+    assert_eq!(calls, 3, "once, and once more after each pause");
+    assert!(!out.success);
+    assert!(unreadable);
+    assert!(crate::lean::UNREADABLE_REASON.contains("nothing about the proof"));
+}
+
+#[test]
+fn a_wrong_proof_is_not_run_again() {
+    let mut calls = 0;
+    let none = [std::time::Duration::ZERO, std::time::Duration::ZERO];
+    let (_, unreadable) = crate::lean::retry_while_unreadable(&none, || {
+        calls += 1;
+        Ok::<_, String>(lean_said(false, "<stdin>:2:2: error: unsolved goals"))
+    })
+    .expect("ran");
+    assert_eq!(calls, 1);
+    assert!(!unreadable);
+}
+
+#[test]
+fn a_run_that_could_not_start_is_not_repeated() {
+    let mut calls = 0;
+    let none = [std::time::Duration::ZERO];
+    let got = crate::lean::retry_while_unreadable(&none, || {
+        calls += 1;
+        Err::<crate::lean::RunOutput, _>("could not run Lean".to_string())
+    });
+    assert!(got.is_err());
+    assert_eq!(calls, 1);
+}
