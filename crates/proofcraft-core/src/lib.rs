@@ -5,6 +5,7 @@ pub mod importer;
 pub mod lean;
 pub mod literature;
 pub mod llm;
+pub mod lsp;
 pub mod model;
 pub mod store;
 

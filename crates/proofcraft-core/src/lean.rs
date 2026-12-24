@@ -170,7 +170,7 @@ pub struct RunOutput {
     pub stderr: String,
 }
 
-fn kill_tree(child: &mut std::process::Child) {
+pub(crate) fn kill_tree(child: &mut std::process::Child) {
     let pid = child.id();
     #[cfg(windows)]
     let mut killer = {
@@ -198,12 +198,9 @@ fn read_capped(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHan
     })
 }
 
-/// Runs a command with `input` on stdin and kills its whole process tree at the limit.
-pub fn run_with_timeout(
-    mut cmd: Command,
-    input: &str,
-    limit: Duration,
-) -> std::io::Result<RunOutput> {
+/// No console window, its own process group (so the whole tree can be killed), and
+/// no API keys in the environment of something that runs other people's Lean.
+pub(crate) fn prepare_child(cmd: &mut Command) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -218,6 +215,15 @@ pub fn run_with_timeout(
     for key in ["OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"] {
         cmd.env_remove(key);
     }
+}
+
+/// Runs a command with `input` on stdin and kills its whole process tree at the limit.
+pub fn run_with_timeout(
+    mut cmd: Command,
+    input: &str,
+    limit: Duration,
+) -> std::io::Result<RunOutput> {
+    prepare_child(&mut cmd);
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -299,12 +305,26 @@ pub fn extract_lean_block(raw: &str) -> String {
 
 /// The command that reads a Lean file from stdin.
 fn lean_command(project_dir: Option<&Path>) -> std::result::Result<Command, String> {
+    lean_invocation(project_dir, &["--stdin"], &["env", "lean", "--stdin"])
+}
+
+/// The command that runs Lean's language server.
+pub(crate) fn server_command(project_dir: Option<&Path>) -> std::result::Result<Command, String> {
+    lean_invocation(project_dir, &["--server"], &["serve"])
+}
+
+/// Lean itself with `core_args`, or inside a Lake project its `lake` with `lake_args`.
+fn lean_invocation(
+    project_dir: Option<&Path>,
+    core_args: &[&str],
+    lake_args: &[&str],
+) -> std::result::Result<Command, String> {
     let project = project_dir
         .filter(|p| p.join("lakefile.lean").is_file() || p.join("lakefile.toml").is_file());
     let Some(dir) = project else {
         let exe = resolve_lean_exe().ok_or_else(|| install_hint(PINNED_TOOLCHAIN))?;
         let mut cmd = Command::new(exe);
-        cmd.arg("--stdin");
+        cmd.args(core_args);
         return Ok(cmd);
     };
     let lake = match std::fs::read_to_string(dir.join("lean-toolchain")) {
@@ -322,7 +342,7 @@ fn lean_command(project_dir: Option<&Path>) -> std::result::Result<Command, Stri
     if let Ok(path) = std::env::join_paths(dirs) {
         cmd.env("PATH", path);
     }
-    cmd.args(["env", "lean", "--stdin"]).current_dir(dir);
+    cmd.args(lake_args).current_dir(dir);
     Ok(cmd)
 }
 

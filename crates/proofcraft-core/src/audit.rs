@@ -215,6 +215,34 @@ pub fn forbidden_additions(statement: Option<&str>, candidate: &str) -> Vec<Stri
     out
 }
 
+/// Words that are normal while writing a proof and run nothing by themselves. The
+/// audit still rejects them in a finished proof.
+const EDITING_OK: [&str; 14] = [
+    "axiom",
+    "opaque",
+    "instance",
+    "notation",
+    "infix",
+    "infixl",
+    "infixr",
+    "prefix",
+    "postfix",
+    "macro",
+    "syntax",
+    "csimp",
+    "sorryAx",
+    "debug.skipKernelTC",
+];
+
+/// Commands in `source` that make Lean run code as soon as it reads the file. Lean's
+/// language server must not be given such a file without the user's permission.
+pub fn code_execution(source: &str) -> Vec<String> {
+    count_labels(source)
+        .into_keys()
+        .filter(|l| !EDITING_OK.contains(&l.as_str()) && !l.starts_with("set_option "))
+        .collect()
+}
+
 pub fn new_nonce() -> String {
     format!("PCAUDIT{}", uuid::Uuid::new_v4().simple())
 }
