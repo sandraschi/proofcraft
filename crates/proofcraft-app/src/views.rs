@@ -14,6 +14,7 @@ pub enum MainTab {
     Kanban,
     Rounds,
     Ledger,
+    Editor,
     Advisor,
     Manuscript,
     Help,
@@ -21,11 +22,12 @@ pub enum MainTab {
 }
 
 impl MainTab {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Workspace,
         Self::Kanban,
         Self::Rounds,
         Self::Ledger,
+        Self::Editor,
         Self::Advisor,
         Self::Manuscript,
         Self::Help,
@@ -38,6 +40,7 @@ impl MainTab {
             Self::Kanban => "Kanban",
             Self::Rounds => "Rounds & Verifiers",
             Self::Ledger => "Verified Ledger",
+            Self::Editor => "Lean Editor",
             Self::Advisor => "Process Advisor",
             Self::Manuscript => "Manuscript",
             Self::Help => "Help Center",

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+### Added
+- Lean Editor tab (steps 1 and 2 of [docs/EDITOR_DESIGN.md](docs/EDITOR_DESIGN.md)): open, edit and save a Lean file; the goal at the cursor and Lean's messages while typing; error marks in the text; symbol input (`\and` plus space); colouring for Lean; a draft copy so unsaved text survives a crash. A file with commands that run code (`#eval`) is not given to Lean without permission.
+- The editor does not audit yet. Its status line says "not audited", and nothing in the tab says "proved".
+- System symbol fonts are added behind egui's own, so the number-system letters and some arrows no longer show as empty boxes anywhere in the app.
+
+### Fixed
+- A Lean check was reported as `rejected` when Lean could not read one of its own library files, which happens on a very busy computer and says nothing about the proof. The run is now repeated up to twice; if that does not help, the result says so.
+
+### Changed
+- The About window shows the real version.
+
+### Dependencies
+- `egui-pop-editors` 0.24.0 and `egui-pop-core` 0.22.0 (MIT OR Apache-2.0, pinned exactly, used by one file) for the editor widget; `rfd` for the file dialogs.
+
 ## 0.2.1 - 2026-12-22
 ### Fixed
 - Lean checks accepted proofs from invented axioms (including `1 = 2`), theorems that only state `True`, empty files, and ran `#eval` code on the host. Every check now goes through an acceptance audit ported from leanforge-mcp.

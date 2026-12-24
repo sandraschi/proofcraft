@@ -57,6 +57,7 @@ just ci
 | Pure-Rust CLI & MCP Stdio (`2026-07-28`, 15 tools) | `Implemented` | `proofcraft-mcp mcp` + `skill://` resource |
 | Native `egui` Studio (3 skins, Copilot, 7-Tab Help, Settings, `.tex`/`.md`) | `Implemented` | `--smoke-test` + headless `egui` frame tests |
 | Acceptance audit (axioms, changed statements, code execution) | `Implemented` | Runs on every Lean check, see the [Lean guide](docs/LEAN4_GUIDE.md) |
+| Lean Editor tab: live goal at the cursor, messages, symbol input | `Implemented`, not in a release yet | [EDITOR_DESIGN.md](docs/EDITOR_DESIGN.md), steps 1 and 2 of 5. No audit in the editor yet |
 | Hardware profiles and detection | `Planned` | [HARDWARE.md](docs/HARDWARE.md) |
 
 ## License

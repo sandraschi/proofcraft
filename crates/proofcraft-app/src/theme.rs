@@ -120,6 +120,56 @@ pub fn palette(skin: Skin) -> Palette {
     }
 }
 
+/// Fonts of the operating system that have the mathematical signs egui's own fonts
+/// lack (the number systems, some arrows and relations, small letters below the line).
+/// Standard places of each system; a file that is not there is skipped.
+fn symbol_font_candidates() -> Vec<(PathBuf, u32)> {
+    let mut list = Vec::new();
+    if let Some(root) = std::env::var_os("WINDIR").or_else(|| std::env::var_os("SystemRoot")) {
+        let fonts = PathBuf::from(root).join("Fonts");
+        list.push((fonts.join("seguisym.ttf"), 0));
+        list.push((fonts.join("segoeui.ttf"), 0));
+        // The second font in this file is Cambria Math.
+        list.push((fonts.join("cambria.ttc"), 1));
+    }
+    for path in [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+        "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+        "/System/Library/Fonts/Apple Symbols.ttf",
+        "/System/Library/Fonts/Supplemental/STIXTwoMath.otf",
+    ] {
+        list.push((PathBuf::from(path), 0));
+    }
+    list
+}
+
+/// Adds the system's symbol fonts behind egui's own, so that a sign egui cannot draw
+/// is taken from them instead of showing as an empty box. Returns how many were found.
+pub fn install_symbol_fonts(ctx: &egui::Context) -> usize {
+    let mut fonts = egui::FontDefinitions::default();
+    let mut added = 0;
+    for (path, index) in symbol_font_candidates() {
+        let Ok(bytes) = std::fs::read(&path) else {
+            continue;
+        };
+        let name = format!("system-symbols-{added}");
+        let mut data = egui::FontData::from_owned(bytes);
+        data.index = index;
+        fonts
+            .font_data
+            .insert(name.clone(), std::sync::Arc::new(data));
+        for family in [egui::FontFamily::Monospace, egui::FontFamily::Proportional] {
+            fonts.families.entry(family).or_default().push(name.clone());
+        }
+        added += 1;
+    }
+    if added > 0 {
+        ctx.set_fonts(fonts);
+    }
+    added
+}
+
 pub fn apply_skin(ctx: &egui::Context, prefs: &UiPrefs) {
     let pal = palette(prefs.skin);
     let mut visuals = match prefs.skin {

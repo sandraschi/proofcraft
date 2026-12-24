@@ -1,3 +1,5 @@
+mod editor_tab;
+mod editor_widget;
 mod theme;
 mod views;
 
@@ -8,7 +10,7 @@ use proofcraft_core::model::{
 };
 use proofcraft_core::store::ProofStore;
 use proofcraft_core::{dispatch, Command};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use theme::{apply_skin, load_prefs, palette, save_prefs, Skin, UiPrefs};
 use views::{
@@ -24,6 +26,14 @@ fn default_db_path() -> PathBuf {
     } else {
         PathBuf::from("proofcraft.sqlite")
     }
+}
+
+/// The app's own folder, next to its database.
+fn data_dir() -> PathBuf {
+    default_db_path()
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
 }
 
 fn run_smoke_test() -> i32 {
@@ -99,6 +109,7 @@ fn main() {
         options,
         Box::new(|cc| {
             let prefs = load_prefs();
+            theme::install_symbol_fonts(&cc.egui_ctx);
             apply_skin(&cc.egui_ctx, &prefs);
             Ok(Box::new(ProofCraftApp::new(store, prefs)))
         }),
@@ -145,6 +156,8 @@ struct ProofCraftApp {
     show_about: bool,
     round_rx: Option<Receiver<std::result::Result<RoundReport, String>>>,
     round_running: bool,
+    /// Made when the Lean Editor tab is first shown: that is when Lean is started.
+    editor_tab: Option<editor_tab::EditorTab>,
 }
 
 impl ProofCraftApp {
@@ -199,6 +212,7 @@ impl ProofCraftApp {
             show_about: false,
             round_rx: None,
             round_running: false,
+            editor_tab: None,
         }
     }
 
@@ -439,82 +453,85 @@ impl eframe::App for ProofCraftApp {
             });
         });
 
-        egui::Panel::left("problems_sidebar")
-            .default_size(270.0)
-            .show(ui, |ui| {
-                ui.heading(RichText::new("Research Problems").color(pal.text));
-                ui.add_space(4.0);
-                let problems = self.store.list_problems().unwrap_or_default();
-                for p in &problems {
-                    let selected = p.id == self.selected_problem_id;
-                    let prefix = if p.is_demo { "DEMO " } else { "" };
+        // The Lean Editor works on a file, not on a research problem, and needs the width.
+        if self.active_tab != MainTab::Editor {
+            egui::Panel::left("problems_sidebar")
+                .default_size(270.0)
+                .show(ui, |ui| {
+                    ui.heading(RichText::new("Research Problems").color(pal.text));
+                    ui.add_space(4.0);
+                    let problems = self.store.list_problems().unwrap_or_default();
+                    for p in &problems {
+                        let selected = p.id == self.selected_problem_id;
+                        let prefix = if p.is_demo { "DEMO " } else { "" };
+                        if ui
+                            .selectable_label(
+                                selected,
+                                format!("[{}{}] {}", prefix, p.status.as_str(), p.title),
+                            )
+                            .clicked()
+                        {
+                            self.selected_problem_id = p.id.clone();
+                        }
+                    }
+                    if self.selected_problem_id.is_empty() {
+                        if let Some(first) = problems.first() {
+                            self.selected_problem_id = first.id.clone();
+                        }
+                    }
+
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label("Provers:");
+                        ui.add(egui::DragValue::new(&mut self.provers_per_round).range(1..=8));
+                    });
+                    let btn_label = if self.round_running {
+                        "Running Round..."
+                    } else {
+                        "Run Proof Round"
+                    };
                     if ui
-                        .selectable_label(
-                            selected,
-                            format!("[{}{}] {}", prefix, p.status.as_str(), p.title),
+                        .add_enabled(
+                            !self.round_running && !self.selected_problem_id.is_empty(),
+                            egui::Button::new(btn_label),
                         )
                         .clicked()
                     {
-                        self.selected_problem_id = p.id.clone();
+                        self.trigger_round();
                     }
-                }
-                if self.selected_problem_id.is_empty() {
-                    if let Some(first) = problems.first() {
-                        self.selected_problem_id = first.id.clone();
-                    }
-                }
 
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label("Provers:");
-                    ui.add(egui::DragValue::new(&mut self.provers_per_round).range(1..=8));
-                });
-                let btn_label = if self.round_running {
-                    "Running Round..."
-                } else {
-                    "Run Proof Round"
-                };
-                if ui
-                    .add_enabled(
-                        !self.round_running && !self.selected_problem_id.is_empty(),
-                        egui::Button::new(btn_label),
-                    )
-                    .clicked()
-                {
-                    self.trigger_round();
-                }
-
-                ui.separator();
-                ui.collapsing("New Problem", |ui| {
-                    ui.label("Title:");
-                    ui.text_edit_singleline(&mut self.new_prob_title);
-                    ui.label("Domain:");
-                    ui.text_edit_singleline(&mut self.new_prob_domain);
-                    ui.label("Statement:");
-                    ui.text_edit_multiline(&mut self.new_prob_stmt);
-                    ui.add(
-                        egui::DragValue::new(&mut self.new_prob_budget)
-                            .range(10..=2000)
-                            .prefix("Max Calls: "),
-                    );
-                    if ui.button("Create Problem").clicked() {
-                        match self.store.create_problem(
-                            &self.new_prob_title,
-                            &self.new_prob_domain,
-                            &self.new_prob_stmt,
-                            self.new_prob_budget,
-                        ) {
-                            Ok(p) => {
-                                self.selected_problem_id = p.id;
-                                self.new_prob_title.clear();
-                                self.new_prob_stmt.clear();
-                                self.status_msg = "Created new problem.".to_string();
+                    ui.separator();
+                    ui.collapsing("New Problem", |ui| {
+                        ui.label("Title:");
+                        ui.text_edit_singleline(&mut self.new_prob_title);
+                        ui.label("Domain:");
+                        ui.text_edit_singleline(&mut self.new_prob_domain);
+                        ui.label("Statement:");
+                        ui.text_edit_multiline(&mut self.new_prob_stmt);
+                        ui.add(
+                            egui::DragValue::new(&mut self.new_prob_budget)
+                                .range(10..=2000)
+                                .prefix("Max Calls: "),
+                        );
+                        if ui.button("Create Problem").clicked() {
+                            match self.store.create_problem(
+                                &self.new_prob_title,
+                                &self.new_prob_domain,
+                                &self.new_prob_stmt,
+                                self.new_prob_budget,
+                            ) {
+                                Ok(p) => {
+                                    self.selected_problem_id = p.id;
+                                    self.new_prob_title.clear();
+                                    self.new_prob_stmt.clear();
+                                    self.status_msg = "Created new problem.".to_string();
+                                }
+                                Err(e) => self.status_msg = format!("Error: {e}"),
                             }
-                            Err(e) => self.status_msg = format!("Error: {e}"),
                         }
-                    }
+                    });
                 });
-            });
+        }
 
         if self.show_copilot {
             egui::Panel::right("proof_copilot")
@@ -587,6 +604,12 @@ impl eframe::App for ProofCraftApp {
                     &mut self.status_msg,
                 ),
                 MainTab::Help => render_help(ui, &pal, &mut self.help_tab),
+                MainTab::Editor => {
+                    let tab = self
+                        .editor_tab
+                        .get_or_insert_with(|| editor_tab::EditorTab::new(data_dir()));
+                    tab.ui(ui, self.prefs.skin, &pal);
+                }
                 MainTab::Settings => render_settings(
                     ui,
                     &pal,
@@ -643,7 +666,10 @@ impl eframe::App for ProofCraftApp {
                             &mut self.export_tex,
                             &mut self.status_msg,
                         ),
-                        MainTab::Kanban | MainTab::Help | MainTab::Settings => {}
+                        MainTab::Kanban
+                        | MainTab::Help
+                        | MainTab::Settings
+                        | MainTab::Editor => {}
                     }
                 }
             }
@@ -675,6 +701,10 @@ impl eframe::App for ProofCraftApp {
                     ui.label("Ctrl + B : Show/Hide Tab Bar");
                     ui.label("Ctrl + K : Command Palette");
                     ui.label("Ctrl + , : Settings");
+                    ui.separator();
+                    ui.label("In the Lean Editor:");
+                    ui.label("Ctrl + S : Save    Ctrl + O : Open    Ctrl + Z / Ctrl + Y : Undo / Redo");
+                    ui.label("Ctrl + F : Find    \\and + Space : the symbol for 'and', likewise \\to, \\R, \\le");
                 });
         }
 
@@ -683,7 +713,7 @@ impl eframe::App for ProofCraftApp {
                 .collapsible(false)
                 .open(&mut self.show_about)
                 .show(&ctx, |ui| {
-                    ui.heading("proofcraft v0.1.0");
+                    ui.heading(concat!("proofcraft v", env!("CARGO_PKG_VERSION")));
                     ui.label("Cogentic-inspired multi-agent automated proof discovery studio.");
                     ui.label("Pure Rust (L1 core + L2 CLI/MCP + L3 egui).");
                     ui.label("License: MIT OR Apache-2.0");
@@ -724,10 +754,28 @@ mod tests {
 
     #[test]
     fn all_main_tabs_have_non_empty_labels() {
-        assert_eq!(MainTab::ALL.len(), 8);
+        assert_eq!(MainTab::ALL.len(), 9);
         for tab in MainTab::ALL {
             assert!(!tab.label().is_empty());
         }
+    }
+
+    #[test]
+    fn the_lean_editor_sits_between_the_ledger_and_the_advisor() {
+        let at = |tab| {
+            MainTab::ALL
+                .iter()
+                .position(|t| *t == tab)
+                .expect("in the list")
+        };
+        assert_eq!(at(MainTab::Editor), at(MainTab::Ledger) + 1);
+        assert_eq!(at(MainTab::Advisor), at(MainTab::Editor) + 1);
+        assert_eq!(MainTab::Editor.label(), "Lean Editor");
+    }
+
+    #[test]
+    fn the_apps_folder_is_never_an_empty_path() {
+        assert!(!data_dir().as_os_str().is_empty());
     }
 
     #[test]
@@ -847,6 +895,8 @@ mod tests {
             include_str!("main.rs"),
             include_str!("views.rs"),
             include_str!("theme.rs"),
+            include_str!("editor_tab.rs"),
+            include_str!("editor_widget.rs"),
         ];
         for src in sources {
             assert!(!src.contains('\u{2014}'), "em dash found in UI source");

@@ -1,13 +1,16 @@
 pub mod audit;
+pub mod document;
 pub mod harness;
 pub mod help;
 pub mod importer;
 pub mod lean;
+pub mod lean_syntax;
 pub mod literature;
 pub mod llm;
 pub mod lsp;
 pub mod model;
 pub mod store;
+pub mod symbols;
 
 #[cfg(test)]
 mod checker_tests;

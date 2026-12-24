@@ -19,6 +19,12 @@ Still open:
   proof. A person has to compare it with the lemma.
 - No replay in an independent kernel, no OS sandbox.
 
+## 1b. Lean editor with live goal view: steps 1 and 2 of 5 done 2026-12-24
+
+A tab to finish by hand what the AI provers write: [EDITOR_DESIGN.md](EDITOR_DESIGN.md).
+Done: the connection to Lean and the editor tab. Open: the Check button with the
+audit, AI help for a gap, completion and hover.
+
 ## 2. Port the leanforge proof loop
 
 Hammer pass, whole-proof mode for prover models (Goedel-Prover-V2), compile pool,

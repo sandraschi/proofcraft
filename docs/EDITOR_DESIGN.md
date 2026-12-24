@@ -129,6 +129,38 @@ progress display, and `lake env` should run once per project, as in leanforge.
 
 Steps 1 and 2 are released together at the earliest after Sandra has tried them.
 
+## Where it stands (2026-12-24)
+
+Steps 1 and 2 are built and on `main`, not in a release. Sandra tries them next.
+
+Different from the plan above:
+
+- The sketch shows a Check button. It comes with step 3; until then the status line
+  always says "not audited".
+- On this tab the list of research problems on the left is hidden: the editor works
+  on a file and needs the width.
+- A new text starts with a five-line example proof instead of an empty page.
+- The draft copy holds one text. It is written two seconds after the last change and
+  when the app closes, and removed on saving.
+- Symbols are replaced when a space, a closing bracket or a comma follows the name.
+  The table has 175 names (`crates/proofcraft-core/src/symbols.rs`).
+- egui's own fonts lack the number-system letters and some signs. The app now adds the
+  system's symbol fonts behind them (Windows: Segoe UI Symbol, Segoe UI, Cambria Math;
+  Linux: DejaVu Sans Mono; macOS: Apple Symbols). On a system with none of these,
+  those signs show as empty boxes.
+- `egui-pop-editors` needs its companion `egui-pop-core` (theme and focus handling).
+  Both are pinned exactly and used by `editor_widget.rs` only. The editor is drawn in
+  proofcraft's own three skins; the rest of the app is not touched by that theme.
+- The colouring of Lean code is our own and simple (keywords, common tactics, comments,
+  strings, numbers, `sorry` in the error colour). It does not come from Lean.
+
+Checked by tests, not by eye: the tests draw the tab without a window. How it looks on
+a screen has not been seen by the agent that built it.
+
+Measured on Goliath without a window, while three other builds were running: a frame
+while typing into a 2,000 line file took at most 1.8 ms in a release build and 56 ms in
+a debug build (`cargo test -p proofcraft-app typing_into_a_long_file -- --ignored --nocapture`).
+
 ## Done means
 
 - Each step has tests that failed before the code existed, and the usual gates pass

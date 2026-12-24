@@ -14,3 +14,8 @@ proofcraft-core = { path = "../proofcraft-core" }
 eframe.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# The editor widget. Pinned exactly: the crate is young and says it may change in any
+# release. Only src/editor_widget.rs uses these two.
+egui-pop-editors = { version = "=0.24.0", default-features = false }
+egui-pop-core = { version = "=0.22.0", default-features = false }
+rfd = "0.18.0"

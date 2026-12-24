@@ -96,3 +96,4 @@ was.
 3. **What is a Call?** `1` call = `1` LLM inference request. One round with $N$ provers spends `3*N + 2` calls (+1 per isolated lemma audit, +1 if Lean 4 auto-formalize is on).
 4. **Lean 4 & Mathlib:** Standalone `lean --stdin` works out of the box (audited, see `docs/LEAN4_GUIDE.md`). To use `import Mathlib`, set **Lake Project Dir** in Settings (`Ctrl+,`) to a `mathlib-lab` folder built with `lake exe cache get && lake build`.
 5. **Shortcuts:** `Ctrl+Wheel` zoom, `Ctrl+B` toggle tab bar, `Ctrl+K` command palette, `Ctrl+,` settings.
+6. **Lean Editor:** the tab between Verified Ledger and Process Advisor. Write or open a Lean file; the goal at the cursor and Lean's messages follow your typing. `\and` plus space gives the symbol. No errors there does not mean proved: the editor does not audit yet (see `docs/EDITOR_DESIGN.md`).
