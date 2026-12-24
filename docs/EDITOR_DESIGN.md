@@ -154,8 +154,10 @@ Different from the plan above:
 - The colouring of Lean code is our own and simple (keywords, common tactics, comments,
   strings, numbers, `sorry` in the error colour). It does not come from Lean.
 
-Checked by tests, not by eye: the tests draw the tab without a window. How it looks on
-a screen has not been seen by the agent that built it.
+Looked at in pictures, not in a window: `src/screenshots.rs` draws the tab without a
+window in all three skins and saves PNG files. The first pictures showed the text
+covering the status line, which no test had caught; that is fixed and now tested.
+Not tried by hand: the mouse, scrolling, the file dialogs, Ctrl+wheel zoom.
 
 Measured on Goliath without a window, while three other builds were running: a frame
 while typing into a 2,000 line file took at most 1.8 ms in a release build and 56 ms in

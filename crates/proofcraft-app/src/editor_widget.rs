@@ -18,16 +18,21 @@ use std::ops::Range;
 use std::sync::Arc;
 
 /// What happened in the editor during one frame.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Events {
     pub changed: bool,
     /// Ctrl+S was pressed in the text.
     pub save: bool,
+    /// Where the text was drawn.
+    pub rect: Option<egui::Rect>,
 }
 
 pub struct LeanEditor {
     state: EditorState,
     theme: Option<(Skin, ScopedTheme)>,
+    /// How much taller than its text the widget draws itself (its frame). Measured in
+    /// each frame and taken off in the next, so that show keeps to its height.
+    chrome: f32,
 }
 
 impl LeanEditor {
@@ -35,7 +40,11 @@ impl LeanEditor {
         let state = EditorState::new("proofcraft-lean", text)
             .highlighter(Box::new(LeanHighlighter::default()))
             .indent_with("  ");
-        Self { state, theme: None }
+        Self {
+            state,
+            theme: None,
+            chrome: 0.0,
+        }
     }
 
     pub fn text(&self) -> String {
@@ -105,14 +114,23 @@ impl LeanEditor {
                 theme
             }
         };
+        let top = ui.cursor().top();
+        let text_height = (height - self.chrome).max(40.0);
         let out = scoped.show(ui, |ui| {
             CodeEditor::new()
                 .label("Lean file")
-                .height(height)
+                .height(text_height)
+                // The tab has one status line for everything; a second one here would
+                // also make the editor taller than height.
+                .status(false)
                 .assist(false)
                 .show(ui, &self.state)
         });
-        let mut events = Events::default();
+        self.chrome = (ui.cursor().top() - top - text_height).clamp(0.0, 40.0);
+        let mut events = Events {
+            rect: Some(out.response.rect),
+            ..Events::default()
+        };
         for signal in out.signals {
             match signal {
                 Signal::Changed { kind, .. } => {

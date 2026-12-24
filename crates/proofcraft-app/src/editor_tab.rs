@@ -44,6 +44,8 @@ pub struct EditorTab {
     notice: Option<String>,
     pending: Option<Pending>,
     draft_due: Option<Instant>,
+    /// Where the text and the status line were drawn in the last frame.
+    drawn: Option<(egui::Rect, egui::Rect)>,
 }
 
 impl EditorTab {
@@ -71,6 +73,7 @@ impl EditorTab {
             notice,
             pending: None,
             draft_due: None,
+            drawn: None,
         }
     }
 
@@ -82,6 +85,13 @@ impl EditorTab {
     /// What Lean has said so far. None before the tab was first shown.
     pub fn lean(&self) -> Option<(&ServerState, &View)> {
         self.session.as_ref().map(|s| (s.state(), s.view()))
+    }
+
+    /// For pictures: a text and a cursor position without going through a file.
+    #[cfg(test)]
+    pub fn load_for_picture(&mut self, text: &str, line: usize, col: usize) {
+        self.editor.load(text);
+        self.editor.go_to(line, col);
     }
 
     fn replace_doc(&mut self, doc: Document) {
@@ -306,14 +316,24 @@ impl EditorTab {
 
         self.bars(ui, pal);
 
-        egui::Panel::bottom("editor_status").show(ui, |ui| self.status_line(ui, pal));
+        let status = egui::Panel::bottom("editor_status")
+            .show(ui, |ui| self.status_line(ui, pal))
+            .response
+            .rect;
         egui::Panel::right("editor_side")
             .default_size(360.0)
             .min_size(220.0)
             .show(ui, |ui| self.side(ui, pal));
 
-        let height = ui.available_height().max(120.0);
-        let events = self.editor.show(ui, skin, height);
+        // The text takes what the panels above left over.
+        let events = egui::CentralPanel::default()
+            .frame(egui::Frame::new())
+            .show(ui, |ui| {
+                let height = ui.available_height().max(120.0);
+                self.editor.show(ui, skin, height)
+            })
+            .inner;
+        self.drawn = events.rect.map(|text| (text, status));
         if events.save || save {
             self.save_with_dialog();
         }
@@ -495,6 +515,11 @@ impl EditorTab {
         let empty = View::default();
         let (state, view) = self.lean().unwrap_or((&ServerState::Idle, &empty));
         ui.horizontal(|ui| {
+            let (line, col) = self.editor.cursor();
+            ui.label(
+                RichText::new(format!("Line {}, column {}", line + 1, col + 1)).color(pal.muted),
+            );
+            ui.separator();
             ui.label(RichText::new(lean_status(state, view)).color(pal.muted));
             let (errors, warnings) = counts(&view.diagnostics);
             if errors + warnings > 0 {
@@ -960,6 +985,13 @@ mod tests {
                 tab.lean().is_some(),
                 "showing the tab starts the Lean session"
             );
+            let (text, status) = tab.drawn.expect("the tab was drawn");
+            assert!(
+                !text.intersects(status),
+                "{skin:?}: the text {text:?} covers the status line {status:?}"
+            );
+            assert!(status.width() > 800.0, "{skin:?}: status line {status:?}");
+            assert!(text.height() > 300.0, "{skin:?}: text {text:?}");
         }
     }
 }

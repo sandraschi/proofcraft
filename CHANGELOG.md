@@ -6,6 +6,9 @@
 - The editor does not audit yet. Its status line says "not audited", and nothing in the tab says "proved".
 - System symbol fonts are added behind egui's own, so the number-system letters and some arrows no longer show as empty boxes anywhere in the app.
 
+### Added (for development)
+- `cargo test -p proofcraft-app screenshots -- --ignored` draws the Lean Editor without a window in all three skins and saves PNG files, so a change to the screen can be looked at.
+
 ### Fixed
 - A Lean check was reported as `rejected` when Lean could not read one of its own library files, which happens on a very busy computer and says nothing about the proof. The run is now repeated up to twice; if that does not help, the result says so.
 

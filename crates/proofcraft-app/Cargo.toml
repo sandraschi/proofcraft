@@ -19,3 +19,7 @@ serde_json.workspace = true
 egui-pop-editors = { version = "=0.24.0", default-features = false }
 egui-pop-core = { version = "=0.22.0", default-features = false }
 rfd = "0.18.0"
+
+[dev-dependencies]
+# Draws the app without a window, for the pictures in src/screenshots.rs.
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

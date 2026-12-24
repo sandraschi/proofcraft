@@ -1,5 +1,7 @@
 mod editor_tab;
 mod editor_widget;
+#[cfg(test)]
+mod screenshots;
 mod theme;
 mod views;
 
