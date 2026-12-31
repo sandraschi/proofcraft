@@ -113,7 +113,14 @@ fn main() {
         Box::new(|cc| {
             let prefs = load_prefs();
             theme::install_symbol_fonts(&cc.egui_ctx);
-            apply_skin(&cc.egui_ctx, &prefs);
+            // Colours now, the saved zoom in the first `ui` call: set before the window has a
+            // size, it would scale egui's 10000 point placeholder window, and the first frame
+            // would be huge (BUG-149).
+            let unzoomed = UiPrefs {
+                zoom_factor: 1.0,
+                ..prefs.clone()
+            };
+            apply_skin(&cc.egui_ctx, &unzoomed);
             Ok(Box::new(ProofCraftApp::new(store, prefs)))
         }),
     );
@@ -161,6 +168,8 @@ struct ProofCraftApp {
     round_running: bool,
     /// Made when the Lean Editor tab is first shown: that is when Lean is started.
     editor_tab: Option<editor_tab::EditorTab>,
+    /// The saved zoom waits for the first `ui` call, when the window has a size.
+    zoom_pending: bool,
 }
 
 impl ProofCraftApp {
@@ -216,6 +225,7 @@ impl ProofCraftApp {
             round_rx: None,
             round_running: false,
             editor_tab: None,
+            zoom_pending: true,
         }
     }
 
@@ -310,6 +320,9 @@ impl ProofCraftApp {
 impl eframe::App for ProofCraftApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if std::mem::take(&mut self.zoom_pending) {
+            apply_skin(&ctx, &self.prefs);
+        }
         self.handle_shortcuts(&ctx);
         self.poll_background();
         let pal = palette(self.prefs.skin);

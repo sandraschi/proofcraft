@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+### Fixed
+- With a saved zoom other than 100% the first frame was laid out for a window of up to 13333 points in both directions. In a related app this ended the program at every start. The zoom is now set once the window has a size.
+
 ## 0.3.0 - 2026-12-31
 
 - New: Lean Editor tab. Open, edit and save a Lean file, with the goal at the cursor and messages from Lean as you type. The editor does not audit proofs yet and says so.
