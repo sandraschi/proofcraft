@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod editor_tab;
 mod editor_widget;
 #[cfg(test)]

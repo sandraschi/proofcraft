@@ -175,6 +175,7 @@ pub(crate) fn kill_tree(child: &mut std::process::Child) {
     #[cfg(windows)]
     let mut killer = {
         let mut c = Command::new("taskkill");
+        prepare_child(&mut c);
         c.args(["/T", "/F", "/PID", &pid.to_string()]);
         c
     };
