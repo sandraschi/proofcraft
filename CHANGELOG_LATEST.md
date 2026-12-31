@@ -1,23 +1,18 @@
-## proofcraft v0.2.1 (2026-12-22)
+# ProofCraft v0.3.0
 
-**Please update from v0.2.0.** Its Lean check could be fooled: it accepted a proof of `1 = 2` from an invented axiom, a "Riemann hypothesis" that only states `True`, and empty files, and it ran `#eval` code from the file being checked.
+## What is new
 
-### Fixed
-- Every Lean check now goes through an acceptance audit. Rejected: `sorry`, invented axioms, code execution, instances and notation that change meaning, files that prove nothing.
-- An LLM verifier that answers "DOES NOT PASS" no longer counts as a pass, and verifiers now see the problem statement.
-- Lean runs from a fixed version (v4.36.0) if installed, never downloads one by itself, and is stopped after 5 minutes. At most four checks run at once.
+- New: Lean Editor tab. Open, edit and save a Lean file, with the goal at the cursor and messages from Lean as you type. The editor does not audit proofs yet and says so.
+- Fixed: a Lean check was reported as rejected when Lean could not read its own library on a very busy computer. It is repeated now, and otherwise the result says so.
+- Fixed: number-system letters and some arrows showed as empty boxes.
+- Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
+- Fixed: No black console window beside the app.
 
-### Changed
-- Problems marked "Verified" are now "LLM-Reviewed". Two LLMs accepted them; Lean did not check them.
-- "Lean verified" marks set by v0.2.0 on your own lemmas are cleared once. The Lean code is kept; formalize again to re-check.
-- `check-lean` accepts an optional `--statement` and then checks that exactly this statement was proved. Results list the theorems and the axioms they use.
+## Downloads (Windows x64)
 
-### Good to know
-- Only lemmas can be checked by Lean so far, not whole problems.
-- When an LLM formalizes a lemma it also writes the Lean statement. Read it before you trust the result.
-- For Lean checks, install [elan](https://github.com/leanprover/elan) and run `elan toolchain install leanprover/lean4:v4.36.0`.
+- `proofcraft-0.3.0-setup.exe`: installer for your user account, no admin rights needed.
+- `proofcraft-app.exe`: the desktop window.
+- `proofcraft-mcp.exe`: command line and MCP server.
+- `SHA256SUMS.txt`: checksums.
 
-### Downloads
-- `proofcraft-0.2.1-setup.exe`: installer for the current user
-- `proofcraft-app.exe`: the app, no installation needed
-- `proofcraft-mcp.exe`: command line and MCP server
+The files are not code-signed. If Windows SmartScreen warns, choose More info > Run anyway.
