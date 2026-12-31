@@ -131,7 +131,7 @@ Steps 1 and 2 are released together at the earliest after Sandra has tried them.
 
 ## Where it stands (2026-12-24)
 
-Steps 1 and 2 are built and on `main`, not in a release. Sandra tries them next.
+Steps 1 and 2 are built and released in 0.3.0. Sandra tries them next.
 
 Different from the plan above:
 
