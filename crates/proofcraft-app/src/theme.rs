@@ -185,6 +185,11 @@ pub fn apply_skin(ctx: &egui::Context, prefs: &UiPrefs) {
     visuals.widgets.inactive.bg_fill = pal.card;
     visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, pal.border);
     visuals.selection.bg_fill = pal.accent.linear_multiply(0.35);
+    // Fix the theme first: otherwise the system theme replaces these colours.
+    ctx.set_theme(match prefs.skin {
+        Skin::Dark => egui::Theme::Dark,
+        Skin::Light | Skin::IvoryProof => egui::Theme::Light,
+    });
     ctx.set_visuals(visuals);
     ctx.set_zoom_factor(prefs.zoom_factor.clamp(0.75, 2.0));
 }

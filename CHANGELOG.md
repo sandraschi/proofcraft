@@ -5,6 +5,7 @@
 - New: Lean Editor tab. Open, edit and save a Lean file, with the goal at the cursor and messages from Lean as you type. The editor does not audit proofs yet and says so.
 - Fixed: a Lean check was reported as rejected when Lean could not read its own library on a very busy computer. It is repeated now, and otherwise the result says so.
 - Fixed: number-system letters and some arrows showed as empty boxes.
+- Fixed: The text is readable whether Windows uses light or dark mode. Before, headings could be pale on white.
 - Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
 - Fixed: No black console window beside the app.
 
